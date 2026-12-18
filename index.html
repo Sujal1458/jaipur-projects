@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jaipur projects tracker</title>
+<meta name="claude:search" content="A Power BI style tracker of Jaipur's major development projects: metro lines, elevated roads, flyovers, the ring road, railway stations, the airport and new malls, with cost, status, timelines and sources. Shows how much money is announced versus delivered, which projects are delayed, stalled or over budget, and which parts of the city get the most projects, with a filterable project table.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f2f1;--card:#fff;--ink:#252423;--mute:#605e5c;--line:#e1dfdd;--head:#7a1f3d;--acc:#c2185b;--done:#2e9c6a;--build:#1b6ec2;--appr:#8a8fd8;--plan:#c8c6c4;--risk:#e2574c}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--build)}
+.top{background:var(--head);color:#fff;padding:18px clamp(14px,3vw,28px)}
+.top h1{margin:0;font-size:clamp(24px,3.4vw,34px);line-height:1.1;font-weight:700;max-width:30ch}
+.top p{margin:6px 0 0;color:#f2d4de;max-width:85ch}
+main{max-width:1240px;margin:0 auto;padding:16px clamp(12px,2.5vw,24px) 30px;display:grid;gap:14px}
+.card{background:var(--card);border-radius:6px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.card h2{margin:0 0 4px;font-size:15px;font-weight:600}
+.card .sub{margin:0 0 10px;color:var(--mute);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.kpi b{display:block;font-size:30px;font-weight:700;line-height:1.1}
+.kpi span{color:var(--mute);font-size:13px}
+.kpi.r b{color:var(--risk)}
+.grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px}
+@media(max-width:880px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.sbar{display:flex;height:34px;border-radius:4px;overflow:hidden;margin:8px 0}
+.sbar div{height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute)}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.srow{display:grid;grid-template-columns:9.5em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:14px;padding:4px 0}
+.srow div{height:14px;border-radius:0 3px 3px 0}
+.srow em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+.gantt{position:relative}
+.gantt svg{display:block;width:100%}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:13px;padding:8px 10px;border-radius:4px;display:none;max-width:300px;z-index:2}
+.map svg{display:block;width:100%;height:auto}
+.slicer{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.slicer button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:4px;padding:8px 11px;min-height:44px;cursor:pointer}
+.slicer button[aria-pressed=true]{background:var(--head);border-color:var(--head);color:#fff;font-weight:600}
+button:focus-visible{outline:3px solid #f2c811;outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:12.5px;background:#faf9f8}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12.5px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.acts div{border-left:4px solid var(--acc);padding:4px 0 4px 12px}
+.acts b{display:block;font-size:16px;margin-bottom:4px}
+footer{max-width:1240px;margin:0 auto;padding:0 clamp(12px,2.5vw,24px) 30px;color:var(--mute);font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="top">
+<h1 id="headline">Jaipur's development projects: what is announced, what is moving, and what is stuck</h1>
+<p>Metro, elevated roads, flyovers, the ring road, railway stations, the airport and new malls, tracked from official announcements and news reports, with a source for every row.</p>
+</div>
+<main>
+<div class="kpis" id="kpis"></div>
+<div class="grid2">
+<div class="card"><h2>Where the money stands</h2><p class="sub">Announced value of projects with a published cost, Rs crore, by status.</p><div class="sbar" id="sbar"></div><div class="leg" id="sleg"></div><div id="srows" style="margin-top:12px"></div></div>
+<div class="card map"><h2>Which part of Jaipur gets the projects</h2><p class="sub">Number of projects by area. Metro Phase 2 runs north to south and is counted as citywide.</p><svg id="map" viewBox="0 0 360 300" role="img" aria-label="Schematic map of Jaipur areas with project counts"></svg></div>
+</div>
+<div class="card"><h2>Timelines: from first announcement to target date</h2><p class="sub">Grey is waiting before work starts, colour is from work start to target. Red outline: delayed, stalled, scrapped or over budget. Hover a bar for details.</p><div class="gantt" id="gbox"><svg id="gantt" role="img" aria-label="Project timeline chart"></svg><div class="tip" id="tip"></div></div></div>
+<div class="card"><h2>All projects</h2>
+<div class="slicer" id="slicer" role="group" aria-label="Filter by type"></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Project</th><th>Type</th><th>Area</th><th class="num">Cost (Rs cr)</th><th>Status</th><th>Target</th><th>Problem noted</th><th>Source</th></tr></thead><tbody id="tbody"></tbody></table></div>
+</div>
+<div class="card"><h2>What this means</h2><div class="acts" id="acts"></div></div>
+</main>
+<footer id="foot"></footer>
+<script src="projects.js"></script>
+<script>
+{
+const P=window.PROJ,R=P.rows,$=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>v===""?null:+v,fmt=v=>Math.round(v).toLocaleString("en-IN");
+const SC={"Completed":"#2e9c6a","Open":"#2e9c6a","Under construction":"#1b6ec2","Approved":"#8a8fd8","Land acquisition":"#c8a2c8","Planning":"#c8c6c4","Stalled":"#e2574c","Scrapped":"#a19f9d"};
+const ORDER=["Completed","Open","Under construction","Approved","Land acquisition","Planning","Stalled","Scrapped"];
+const risky=r=>!!r.delay_note&&!/^DPR (stage|started)|^Hotel|^Main building/.test(r.delay_note)||!!r.cost_note&&/rose/.test(r.cost_note);
+const withCost=R.filter(r=>num(r.cost_cr)!=null),tot=withCost.reduce((a,r)=>a+ +r.cost_cr,0);
+const done=withCost.filter(r=>r.status==="Completed"||r.status==="Open").reduce((a,r)=>a+ +r.cost_cr,0);
+const big=withCost.reduce((a,r)=>+r.cost_cr>+a.cost_cr?r:a);
+const nRisk=R.filter(risky).length;
+$("kpis").innerHTML=[["","Rs "+fmt(tot)+" cr",`announced across ${R.length} projects (${withCost.length} with a published cost)`],["",Math.round(done/tot*100)+"%","of that money is in finished projects"],["r",`${nRisk} of ${R.length}`,"projects delayed, stalled, scrapped or over budget"],["",Math.round(big.cost_cr/tot*100)+"%",`is one project: ${big.project.split(" (")[0]}`]]
+ .map(([c,b,s])=>`<div class="card kpi ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+// money by status
+const bySt={};withCost.forEach(r=>bySt[r.status]=(bySt[r.status]||0)+ +r.cost_cr);
+const sts=ORDER.filter(s=>bySt[s]);
+$("sbar").innerHTML=sts.map(s=>`<div title="${esc(s)}: Rs ${fmt(bySt[s])} cr" style="width:${bySt[s]/tot*100}%;background:${SC[s]}"></div>`).join("");
+$("sleg").innerHTML=sts.map(s=>`<span><i style="background:${SC[s]}"></i>${esc(s)}</span>`).join("");
+const cnt={};R.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1);
+const mx=Math.max(...Object.values(cnt));
+$("srows").innerHTML=ORDER.filter(s=>cnt[s]).map(s=>`<div class="srow"><span>${esc(s)}</span><div style="width:${cnt[s]/mx*100}%;background:${SC[s]}"></div><em>${cnt[s]} project${cnt[s]>1?"s":""}</em></div>`).join("")+`<p class="sub" style="margin-top:6px">Bars above count all ${R.length} projects, including those with no published cost.</p>`;
+// schematic map
+const zoneOf=z=>/Citywide/.test(z)?"Citywide":/^South|West\/South/.test(z)?(/South-West/.test(z)?"South-West":/South-East/.test(z)?"South-East":/West\/South/.test(z)?"South-West":"South"):/^North-West/.test(z)?"North-West":/^North/.test(z)?"North":/^Central/.test(z)?"Central":/^East/.test(z)?"East":/^West/.test(z)?"West":z;
+const Z={"North":[180,62],"North-West":[85,80],"West":[60,160],"Central":[180,135],"East":[300,140],"South-West":[95,235],"South":[180,240],"South-East":[275,225]};
+const zc={};R.forEach(r=>{const z=zoneOf(r.zone);zc[z]=(zc[z]||0)+1});
+let m=`<ellipse cx="180" cy="145" rx="150" ry="125" fill="#faf3f6" stroke="#e8c9d5" stroke-dasharray="4 4"/><line x1="180" y1="20" x2="180" y2="280" stroke="#c2185b" stroke-width="3" stroke-dasharray="7 5" opacity=".55"/><text x="186" y="18" font-size="10" fill="#c2185b">Metro Phase 2 (N to S)</text>`;
+for(const[z,[x,y]]of Object.entries(Z)){const c=zc[z]||0,rad=10+c*5;m+=`<circle cx="${x}" cy="${y}" r="${rad}" fill="${c>=5?"#c2185b":"#e3a3bb"}" opacity=".9"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="700" fill="${c>=5?"#fff":"#252423"}">${c}</text><text x="${x}" y="${z==="North"||z==="Central"?y-rad-5:y+rad+13}" text-anchor="middle" font-size="11" fill="#605e5c">${z}</text>`}
+$("map").innerHTML=m;
+// gantt
+const svg=$("gantt"),tip=$("tip"),pd=s=>{if(!s)return null;const[y,mo]=s.split("-");return new Date(+y,(+mo||1)-1,1)};
+const today=new Date(P.checked+"T00:00:00");
+const G=R.filter(r=>r.first_announced||r.work_start||r.target_completion).sort((a,b)=>(pd(a.first_announced)||pd(a.work_start)||pd(a.target_completion))-(pd(b.first_announced)||pd(b.work_start)||pd(b.target_completion)));
+const drawG=()=>{
+  const W=svg.clientWidth||900,lab=Math.min(300,W*.38),rh=22,T=24,H=T+G.length*rh+10,t0=new Date(2009,0,1),t1=new Date(2032,0,1);
+  const x=t=>lab+(t-t0)/(t1-t0)*(W-lab-10);
+  let s="";for(let y=2010;y<=2032;y+=(W<700?4:2)){s+=`<line x1="${x(new Date(y,0,1))}" x2="${x(new Date(y,0,1))}" y1="${T-6}" y2="${H}" stroke="#f0eeec"/><text x="${x(new Date(y,0,1))}" y="${T-10}" text-anchor="middle" font-size="10.5" fill="#605e5c">${y}</text>`}
+  s+=`<line x1="${x(today)}" x2="${x(today)}" y1="${T-6}" y2="${H}" stroke="#252423" stroke-dasharray="3 3"/><text x="${x(today)+4}" y="${H-2}" font-size="10" fill="#252423">today</text>`;
+  G.forEach((r,i)=>{const y=T+i*rh,a=pd(r.first_announced),w=pd(r.work_start),e=pd(r.target_completion),st=SC[r.status]||"#999",bad=risky(r);
+    const name=r.project.split(" (")[0];const short=name.length>(lab/6.4)?name.slice(0,Math.floor(lab/6.4)-1)+"…":name;
+    s+=`<text x="${lab-8}" y="${y+14}" text-anchor="end" font-size="12" fill="#252423">${esc(short)}</text>`;
+    const s0=a||w||e,s1=w||e||today;if(s0&&s1>s0)s+=`<rect x="${x(s0)}" y="${y+5}" width="${Math.max(2,x(s1)-x(s0))}" height="12" rx="2" fill="#e1dfdd"/>`;
+    if(w||(!w&&e&&r.status!=="Planning")){const b0=w||s0,b1=e||today;if(b1>b0)s+=`<rect x="${x(b0)}" y="${y+5}" width="${Math.max(3,x(b1)-x(b0))}" height="12" rx="2" fill="${st}" ${bad?'stroke="#e2574c" stroke-width="2"':""}/>`}
+    if(!e&&!w)s+=`<rect x="${x(s0||today)}" y="${y+5}" width="${Math.max(3,x(today)-x(s0||today))}" height="12" rx="2" fill="${r.status==="Planning"||r.status==="Approved"||r.status==="Land acquisition"?"#e1dfdd":st}" ${bad?'stroke="#e2574c" stroke-width="2"':""}/>`;
+    if(e)s+=`<circle cx="${x(e)}" cy="${y+11}" r="4" fill="#fff" stroke="${st}" stroke-width="2"/>`;
+    s+=`<rect class="hit" data-i="${i}" x="0" y="${y}" width="${W}" height="${rh}" fill="transparent"/>`});
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.height=H+"px";svg.innerHTML=s;
+  svg.querySelectorAll(".hit").forEach(h=>{h.addEventListener("pointermove",e=>{const r=G[+h.dataset.i],b=$("gbox").getBoundingClientRect();
+    tip.innerHTML=`<b>${esc(r.project)}</b><br>${esc(r.status)}${r.cost_cr?` · Rs ${fmt(+r.cost_cr)} cr`:""}<br>Announced ${esc(r.first_announced||"?")} · Work ${esc(r.work_start||"not started")} · Target ${esc(r.target_completion||"none given")}${r.delay_note?`<br><span style="color:#c0392b">${esc(r.delay_note)}</span>`:""}`;
+    tip.style.display="block";const tw=tip.offsetWidth;let lx=e.clientX-b.left+14;if(lx+tw>b.width)lx=e.clientX-b.left-tw-14;tip.style.left=Math.max(0,lx)+"px";tip.style.top=(e.clientY-b.top+12)+"px"});h.addEventListener("pointerleave",()=>tip.style.display="none")});
+};
+const ro=new ResizeObserver(drawG);ro.observe($("gbox"));
+// table + slicer
+const types=["All",...new Set(R.map(r=>r.type))];let ft="All";
+$("slicer").innerHTML=types.map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===ft}">${esc(t)}</button>`).join("");
+const drawT=()=>{document.querySelectorAll("#slicer button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===ft));
+  const rows=R.filter(r=>ft==="All"||r.type===ft).sort((a,b)=>(+b.cost_cr||0)-(+a.cost_cr||0));
+  $("tbody").innerHTML=rows.map(r=>`<tr><td>${esc(r.project)}</td><td>${esc(r.type)}</td><td>${esc(r.area)}</td><td class="num">${r.cost_cr?fmt(+r.cost_cr):"not published"}</td><td><span class="pill" style="background:${SC[r.status]}22;border:1px solid ${SC[r.status]}">${esc(r.status)}</span></td><td>${esc(r.target_completion||"none given")}</td><td>${esc([r.delay_note,r.cost_note].filter(Boolean).join(". "))}</td><td>${/^https:\/\//.test(r.source)?`<a href="${esc(r.source)}">${esc(new URL(r.source).hostname.replace("www.",""))}</a>`:""}<br><span style="color:#8a8886;font-size:12px">${esc(r.last_update)}</span></td></tr>`).join("")};
+$("slicer").addEventListener("click",e=>{const b=e.target.closest("button");if(b){ft=b.dataset.t;drawT()}});drawT();
+// insights
+const south=(zc["South"]||0)+(zc["South-West"]||0)+(zc["South-East"]||0);
+$("acts").innerHTML=[
+ ["Most money is still on paper",`Rs ${fmt(tot)} crore is announced, but only ${Math.round(done/tot*100)}% sits in finished projects, and ${Math.round(big.cost_cr/tot*100)}% is Metro Phase 2, approved in April 2026 with a September 2031 target.`],
+ ["South Jaipur is the growth corridor",`${south} of ${R.length} projects are in south Jaipur (Sanganer, Jagatpura, Malviya Nagar, Mansarovar, Tonk Road and the airport), and Metro Phase 2 runs down Tonk Road. Shops, offices and housing near this belt gain the most once roads and metro open.`],
+ ["Land and cost are the big risks",`${nRisk} projects show a delay, stall, scrapping or cost jump. The causes repeat: land disputes (RIICO link, ring road), re-tendering (Sanganer, +41% cost) and plans shelved for years (Sardar Patel Marg, first proposed around 2009).`]
+].map(([b,t])=>`<div><b>${esc(b)}</b>${esc(t)}</div>`).join("");
+$("foot").textContent=`Data: ${R.length} projects compiled from Union Cabinet, JDA, NHAI, Railways and Adani releases as reported by Business Standard, Patrika, Construction World, NBM&CW, ThePrint and Retail & Leisure International. Costs are announced estimates in Rs crore; blank where none is published. Area groupings and the map are schematic. Last checked ${P.checked}. Built by Sujal Jain with Python and HTML/SVG.`;
+}
+</script>
+</body>
+</html>
